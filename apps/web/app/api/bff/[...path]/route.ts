@@ -39,6 +39,10 @@ async function proxy(req: NextRequest, path: string[]) {
   } catch {
     return NextResponse.json({ message: "Upstream request failed" }, { status: 502 });
   }
+  // 204/205/304 must not carry a body: constructing a Response with one throws.
+  if ([204, 205, 304].includes(upstream.status)) {
+    return new NextResponse(null, { status: upstream.status });
+  }
   const text = await upstream.text();
   const headers: Record<string, string> = {
     "content-type": upstream.headers.get("content-type") ?? "application/json",
